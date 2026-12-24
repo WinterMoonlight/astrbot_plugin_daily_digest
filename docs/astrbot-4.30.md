@@ -1,6 +1,6 @@
 # 每日简报适配 AstrBot 4.30 的建议
 
-基线为插件 v0.5.3 和 [AstrBot v4.30.5](https://github.com/AstrBotDevs/AstrBot/releases/tag/v4.30.5)。当前开发版已在 4.29.4 与 4.30.5 上运行 tests/native_probe.py，两个版本各通过 30 项隔离检查。真实 QQ 联调、真实模型调用和多用户权限检查仍待完成。
+基线为插件 v0.5.3 和 [AstrBot v4.30.5](https://github.com/AstrBotDevs/AstrBot/releases/tag/v4.30.5)。插件 v0.6.0 已在 4.29.4 与 4.30.5 上运行 tests/native_probe.py，两个版本各通过 30 项隔离检查。真实 QQ 联调、真实模型调用和多用户权限检查仍待完成。
 
 ## 已实施的兼容调整
 
