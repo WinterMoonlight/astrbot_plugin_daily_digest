@@ -38,6 +38,8 @@ class Generator:
             metadata[group] = {'umo': group, 'id': number, 'name': name if isinstance(name, str) and name.strip() else None,
                                'platform': platform}
             grouped[group] = []
+            if info.get('skipped'):
+                result['warnings'].append(f"群 {number}：跳过 {info['skipped']} 条空白或无法解析的记录")
             if info.get('metadata_warning'):
                 result['warnings'].append(f"群 {number}：{info['metadata_warning']}")
         result['groups'] = list(metadata.values())
@@ -53,7 +55,8 @@ class Generator:
             source_groups[source] = group
             grouped[group].append({'id': source, 'time': message['time'], 'text': message['text']})
         for rows in grouped.values():
-            rows.sort(key=lambda item: (item['time'], item['id']))
+            # Keep SQLite's numeric ID order for equal timestamps (9 before 10).
+            rows.sort(key=lambda item: item['time'])
         if not messages:
             return result
         prepared = await self.models.prepare(task)

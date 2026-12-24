@@ -118,7 +118,7 @@ class DailyDigest(Star):
             elif action == 'enable':
                 data = await self.service.enable(payload['id'], payload['version'], payload['enabled'])
             elif action == 'preview':
-                data = {'id': await self.service.preview(payload['id'])}
+                data = {'id': await self.service.preview(payload['id'], payload.get('version'))}
             elif action == 'run':
                 data = await self.store.get_run(payload['id'])
             elif action == 'image':

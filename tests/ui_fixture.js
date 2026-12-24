@@ -11,7 +11,7 @@
       case 'metadata':data={templates:[{id:'shorekeeper',name:'守岸人 · 蓝白',version:'1.0.0',warnings:[]}],models:[{id:'fixture',model:'offline'}],personas:[{id:'default'}],groups:[{umo:'test:GroupMessage:123',name:'测试源群',id:'123'}],warnings:[]};break;
       case 'save':{
         const old=tasks.find(t=>t.id===payload.id);
-        data={id:old?.id||'task1',version:(old?.version||0)+1,config:payload.config,enabled:old?.enabled||false,archived:false};
+        data={id:old?.id||'task'+(tasks.length+1),version:(old?.version||0)+1,config:payload.config,enabled:old?.enabled||false,archived:false};
         tasks=tasks.filter(t=>t.id!==data.id);tasks.push(data);break;
       }
       case 'settings':Object.assign(settings,payload.values);data=settings;break;

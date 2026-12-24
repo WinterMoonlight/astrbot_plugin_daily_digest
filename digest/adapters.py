@@ -41,18 +41,26 @@ class NativeModels:
         main = await self.context.provider_manager.get_provider_by_id(task.provider_id)
         if not isinstance(main, Provider):
             raise ValueError('任务主模型不可用，请检查 AstrBot 模型配置')
-        model_cfg = self.context.get_config(umo=task.recipient).get(
-            'agent_runner', {}).get('config', {}).get('model', {})
+        config = self.context.get_config(umo=task.recipient)
+        # 4.30 moved the model policy to agent. An empty new list is intentional.
+        agent = config.get('agent', config.get('agent_runner')) or {}
+        model_cfg = (agent.get('config') or {}).get('model') or {}
+        fallbacks = model_cfg.get('fallback_provider_ids')
+        if not isinstance(fallbacks, list):
+            fallbacks = []
+        retries = model_cfg.get('request_max_retries', 5)
+        if type(retries) is not int or retries < 0:
+            retries = 5
         providers = [main]
         seen = {task.provider_id}
-        for provider_id in model_cfg.get('fallback_provider_ids', []):
-            if not isinstance(provider_id, str) or provider_id in seen:
+        for provider_id in fallbacks:
+            if not isinstance(provider_id, str) or not provider_id.strip() or provider_id in seen:
                 continue
+            seen.add(provider_id)
             provider = await self.context.provider_manager.get_provider_by_id(provider_id)
             if isinstance(provider, Provider):
                 providers.append(provider)
-                seen.add(provider_id)
-        return providers, model_cfg.get('request_max_retries', 5)
+        return providers, retries
 
     async def prepare(self, task):
         providers, retries = await self.providers(task)
@@ -70,32 +78,46 @@ class NativeModels:
                 'persona': persona, 'warnings': warnings}
 
     async def generate(self, prepared, prompt, system):
-        from astrbot.core.agent.runners.tool_loop_agent_runner import ToolLoopAgentRunner
-        from astrbot.core.agent.run_context import ContextWrapper
-        from astrbot.core.agent.hooks import BaseAgentRunHooks
-        from astrbot.core.agent.tool_executor import BaseFunctionToolExecutor
-        from astrbot.core.provider.entities import ProviderRequest
+        # The public SDK calls text_chat without starting a conversation or sending
+        # a reply. Pass provider retries through once, never retry an entire turn.
+        for provider in prepared['providers']:
+            provider_id = provider.provider_config['id']
+            try:
+                response = await self.context.llm_generate(
+                    chat_provider_id=provider_id, prompt=prompt, system_prompt=system,
+                    tools=None, request_max_retries=prepared['retries'])
+            except Exception:
+                # Provider errors can contain credentials or source messages.
+                continue
+            if getattr(response, 'tools_call_args', None) or getattr(response, 'tools_call_name', None):
+                raise RuntimeError('模型返回工具请求，已拒绝执行')
+            text = getattr(response, 'completion_text', None)
+            if getattr(response, 'role', None) == 'assistant' and isinstance(text, str) and text.strip():
+                return text, provider_id
+        raise RuntimeError('模型未返回可用结果（已尝试全部配置模型）')
 
-        class DenyTools(BaseFunctionToolExecutor):
-            @classmethod
-            async def execute(cls, *args, **kwargs):
-                raise RuntimeError('简报生成不允许执行工具')
-                yield  # pragma: no cover
 
-        runner = ToolLoopAgentRunner()
-        await runner.reset(provider=prepared['providers'][0],
-            request=ProviderRequest(prompt=prompt, system_prompt=system),
-            run_context=ContextWrapper(context=None), tool_executor=DenyTools(),
-            agent_hooks=BaseAgentRunHooks(), streaming=False,
-            fallback_providers=prepared['providers'][1:], request_max_retries=prepared['retries'])
-        async for _ in runner.step_until_done(1):
-            pass
-        response = runner.get_final_llm_resp()
-        if response is None or response.role != 'assistant' or not response.completion_text:
-            raise RuntimeError('模型未返回可用结果（原生兜底已结束）')
-        if getattr(response, 'tools_call_args', None) or getattr(response, 'tools_call_name', None):
-            raise RuntimeError('模型返回工具请求，已拒绝执行')
-        return response.completion_text, runner.provider.provider_config['id']
+def history_text(content):
+    """Read AstrBot envelopes and bare chains without exposing raw media data."""
+    parts = content.get('message') if isinstance(content, dict) else content
+    if not isinstance(parts, list):
+        return ''
+    body = []
+    for part in parts:
+        if not isinstance(part, dict) or not isinstance(part.get('type'), str):
+            continue
+        kind = part['type'].lower()
+        if kind in ('plain', 'text', 'reply'):
+            text = part.get('text')
+            if isinstance(text, str) and text:
+                body.append(('[引用] ' if kind == 'reply' else '') + text)
+        elif kind == 'at':
+            target = part.get('name') or part.get('user_id') or part.get('qq')
+            if isinstance(target, (str, int)):
+                body.append('@' + str(target))
+        else:
+            body.append('[' + (kind or '媒体') + ']')
+    return ''.join(body).strip()
 
 
 class NativeHistory:
@@ -138,6 +160,8 @@ class NativeHistory:
                     # SQLite SELECT alone does not reliably start a read snapshot.
                     await session.execute(text('BEGIN'))
                     scope = (Row.platform_id == platform, Row.user_id == group)
+                    if hasattr(Row, 'is_active'):
+                        scope += (Row.is_active.is_(True),)
                     stats = (await session.execute(select(func.count(Row.id), func.min(Row.created_at),
                                                           func.max(Row.created_at)).where(*scope))).one()
                     result = await session.execute(select(Row).where(*scope,
@@ -147,22 +171,15 @@ class NativeHistory:
                     rows = result.scalars().all()
                     group_messages = []
                     for row in rows:
-                        parts = row.content.get('message', [])
-                        body = []
-                        for part in parts if isinstance(parts, list) else []:
-                            if part.get('type') == 'plain':
-                                body.append(str(part.get('text', '')))
-                            elif part.get('type') == 'reply':
-                                body.append('[引用] ' + str(part.get('text', '')))
-                            elif part.get('type') == 'at':
-                                body.append('@' + str(part.get('name') or part.get('user_id', '')))
-                            else:
-                                body.append('[' + str(part.get('type', '媒体')) + ']')
+                        body = history_text(row.content)
+                        if not body:
+                            continue
                         group_messages.append({'id': f'{platform}/{row.id}', 'group': group,
                             'time': row.created_at.replace(tzinfo=timezone.utc).isoformat(),
-                            'text': ''.join(body)})
+                            'text': body})
                     messages.extend(group_messages)
-                    coverage.append({'group': group, **labels[group], 'read': 'ok', 'count': len(rows),
+                    coverage.append({'group': group, **labels[group], 'read': 'ok', 'count': len(group_messages),
+                        'skipped': len(rows) - len(group_messages),
                         'retained_count': stats[0], 'earliest': str(stats[1]) if stats[1] else None,
                         'latest': str(stats[2]) if stats[2] else None,
                         'completeness': 'unknown',

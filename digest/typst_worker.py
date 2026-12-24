@@ -25,7 +25,9 @@ def render(request, destination):
     families = set(fonts.families())
     roles = request['font_roles']
     # Only scan system fonts when a declared role cannot be served by bundled fonts.
-    system_fonts_used = any(role['family'] not in families for role in roles.values())
+    system_fonts_used = any(
+        families.isdisjoint([role['family'], *role['fallback']]) for role in roles.values()
+    )
     if system_fonts_used:
         fonts = typst.Fonts(font_paths=directories, include_system_fonts=True)
         families = set(fonts.families())

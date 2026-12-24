@@ -8,42 +8,67 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<div class="page-shell">
-  <header class="page-header">
+<header class="topbar">
+  <div class="page-header">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h9l3 3V20H6zM15 3.5V7h3M9 11h6M9 14h6M9 17h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div><p class="eyebrow">DAILY DIGEST / ASTRBOT</p><h1>多群每日简报</h1><p class="page-subtitle">把群聊里的重要消息，整理成你的日常简报。</p></div>
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="11" fill="#385ce9"/>
+        <path fill="white" d="M5 16 30 6l-8 24-6-9 10-11-13 9z"/>
+        <path fill="#a9e7ff" d="m13 19 13-9-10 11-3 6z"/>
+      </svg>
+      <h1>多群每日简报</h1><span class="brand-host">AstrBot</span>
     </div>
-    <div class="header-actions"><button id="settings-open" class="secondary">全局设置</button><button id="refresh" class="quiet">刷新</button></div>
-  </header>
-  <div class="notice"><span class="notice-dot" aria-hidden="true"></span><p><strong>先预览，再启用。</strong>新任务默认停用，启用后从下一个计划时间开始发送；日程提醒由收件人选择后创建。</p></div>
+    <div class="header-actions"><button id="refresh" class="quiet" aria-label="刷新任务列表" title="刷新任务列表"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M20 10A8 8 0 0 0 5 8M4 14a8 8 0 0 0 15 2"/></svg></button><button id="settings-open"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2-.2 2 3.4-1 2v3.6l1 2-2 3.4-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.4 1-2v-3.6l-1-2 2-3.4 2 .2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg>全局设置</button></div>
+  </div>
+</header>
+<div class="page-shell">
   <div id="message" role="status" aria-live="polite">正在加载任务与可选配置…</div>
   <div class="layout" inert>
     <aside class="sidebar" aria-label="简报任务列表">
-      <div class="sidebar-heading"><div><p class="eyebrow">WORKSPACE</p><h2>我的简报 <span id="task-count" class="count">0</span></h2></div></div>
+      <div class="task-panel"><div class="sidebar-heading"><div><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>我的简报 <span id="task-count" class="count">0</span></h2></div></div>
       <button id="new" class="new-task"><span aria-hidden="true">＋</span> 新建任务</button>
       <div id="tasks" class="task-list"></div>
-      <div class="sidebar-footer"><label class="check-row"><input type="checkbox" id="show-archived"><span>显示归档任务</span></label><p class="muted">每个任务可独立设置源群、模型与发送计划。</p></div>
+      <div class="sidebar-footer"><label class="check-row"><input type="checkbox" id="show-archived"><span>显示归档任务</span></label></div></div>
+      <section class="schedule-summary" aria-label="当前表单的运行计划">
+        <svg viewBox="0 0 300 190" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2=".35" y2="1"><stop stop-color="#304cb5"/><stop offset=".53" stop-color="#6388ec"/><stop offset="1" stop-color="#ffcfbd"/></linearGradient>
+            <linearGradient id="hill" x2=".9" y2=".2"><stop stop-color="#273c95"/><stop offset="1" stop-color="#5978d5"/></linearGradient>
+          </defs>
+          <path fill="url(#sky)" d="M0 0h300v190H0z"/>
+          <circle cx="238" cy="104" r="45" fill="#ffd7ac" opacity=".15"/>
+          <circle cx="238" cy="104" r="32" fill="#fff0be"/>
+          <path fill="#e1e0fd" opacity=".7" d="m0 114 50-11 26 8 58-12 53 24 75-19 38 5v81H0z"/>
+          <path fill="#8a99ea" d="m0 96 36 9 25-5 85 28 33-6 39 8 82-30v90H0z"/>
+          <path fill="url(#hill)" d="m0 101 37 13 34 3 60 19 29-5 32 8 108-21v72H0z"/>
+          <path fill="#223983" d="m0 124 60 10 40 16 61-6 57 7 82-20v59H0z"/>
+          <path fill="none" stroke="#fff" opacity=".85" stroke-linecap="round" stroke-width="1.6" d="M191 53q6-1 9 4 1-5 8-7m9-10q4 0 6 3 1-4 6-5m29 22q4 0 6 3 1-4 6-5"/>
+        </svg>
+        <div class="schedule-label"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>运行计划</div>
+        <div class="schedule-value"><strong id="plan-time">08:00</strong><span id="plan-frequency">每日</span></div>
+        <div id="plan-zone">Asia/Shanghai</div>
+        <div id="plan-detail"></div>
+      </section>
     </aside>
     <main class="editor">
-      <div class="editor-heading"><div><p class="eyebrow">DIGEST SETTINGS</p><h2 id="task-title">新建任务</h2></div><span class="badge" id="task-status" data-state="draft">未保存</span></div>
+      <div class="editor-heading"><h2 id="task-title">新建任务</h2><span class="badge" id="task-status" data-state="draft">未保存</span></div>
       <nav class="tabs" aria-label="任务详情" role="tablist">
-        <button id="tab-config" data-tab="config" role="tab" aria-selected="true" aria-controls="config" aria-current="page">任务配置</button>
-        <button id="tab-preview" data-tab="preview" role="tab" aria-selected="false" aria-controls="preview" tabindex="-1">简报预览</button>
-        <button id="tab-records" data-tab="records" role="tab" aria-selected="false" aria-controls="records" tabindex="-1">执行记录</button>
-        <button id="tab-reminders" data-tab="reminders" role="tab" aria-selected="false" aria-controls="reminders" tabindex="-1">日程与提醒</button>
+        <button id="tab-config" data-tab="config" role="tab" aria-selected="true" aria-controls="config" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 5h4v4H9zM13 15h4v4h-4z"/></svg>任务配置</button>
+        <button id="tab-preview" data-tab="preview" role="tab" aria-selected="false" aria-controls="preview" tabindex="-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>简报预览</button>
+        <button id="tab-records" data-tab="records" role="tab" aria-selected="false" aria-controls="records" tabindex="-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h5m4-4v5l3 2"/></svg>执行记录</button>
+        <button id="tab-reminders" data-tab="reminders" role="tab" aria-selected="false" aria-controls="reminders" tabindex="-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/></svg>日程与提醒</button>
       </nav>
       <section id="config" class="tab" role="tabpanel" aria-labelledby="tab-config">
-        <form id="form">
+        <form id="form" novalidate>
           <section class="config-section" aria-labelledby="source-title">
-            <div class="section-heading"><span class="section-number">01</span><div><h3 id="source-title">消息与投递</h3><p>选择要关注的群，以及接收简报的人。</p></div></div>
+            <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-6 4v-4H3V6zM7 10h10M7 13h6"/></svg></span><div><h3 id="source-title">消息与投递</h3><p>选择要关注的群，以及接收简报的人。</p></div></div>
             <div class="grid"><div class="field"><div class="field-label"><label for="task-name">任务名称</label><button type="button" class="help" aria-label="任务名称说明" data-help="为这份简报取一个容易区分的名字。不同任务可以使用不同的群、模型和时间。">?</button></div><input id="task-name" name="name" placeholder="例如：课程通知" maxlength="200"></div>
 <div class="field"><div class="field-label"><label for="recipient">私聊收件人</label><button type="button" class="help" aria-label="私聊收件人说明" data-help="填写完整的私聊会话标识（UMO），不是单独的 QQ 号。让收件人私聊机器人发送 /sid，即可获取。">?</button></div><input id="recipient" name="recipient" placeholder="平台实例:FriendMessage:QQ号" spellcheck="false"><p class="field-hint">私聊机器人发送 <code>/sid</code>，获取会话标识。</p></div></div>
-            <div class="field"><div class="field-label"><label for="group-picker">消息来源</label><button type="button" class="help" aria-label="消息来源说明" data-help="可以添加多个源群。插件会先分别整理各群，再合并为一份简报。机器人需要在群内，且 AstrBot 已开启并保留相应群历史。">?</button><span id="group-count" class="field-meta">未选择</span></div><select id="group-picker"><option value="">选择一个群，添加到简报</option></select><div id="selected-groups" class="group-chips" aria-label="已选择的源群"></div></div>
+            <div class="field"><div class="field-label"><label for="group-picker">消息来源</label><button type="button" class="help" aria-label="消息来源说明" data-help="可以添加多个源群。插件会先分别整理各群，再合并为一份简报。机器人需要在群内，且 AstrBot 已开启并保留相应群历史。">?</button><span id="group-count" class="field-meta">未选择</span></div><div class="group-picker-row"><input id="group-search" type="search" placeholder="搜索群名、群号或平台" aria-label="搜索可选群" autocomplete="off"><select id="group-picker"><option value="">选择一个群，添加到简报</option></select></div><div id="selected-groups" class="group-chips" aria-label="已选择的源群"></div></div>
             <details class="manual-groups"><summary>手动填写群会话标识</summary><div class="field"><label for="source-groups">源群 UMO · 每行一个</label><textarea id="source-groups" name="groups" rows="3" placeholder="平台实例:GroupMessage:群号" spellcheck="false"></textarea><p class="field-hint">列表中找不到群时可手动填写。这里与上方已选群同步。</p></div></details>
           </section>
           <section class="config-section" aria-labelledby="content-title">
-            <div class="section-heading"><span class="section-number">02</span><div><h3 id="content-title">内容与表达</h3><p>决定简报关注什么，以及如何表达。</p></div></div>
+            <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zM19 2v6m-3-3h6"/></svg></span><div><h3 id="content-title">内容与表达</h3><p>决定简报关注什么，以及如何表达。</p></div></div>
             <div class="grid"><div class="field"><div class="field-label"><label for="provider">总结模型</label><button type="button" class="help" aria-label="总结模型说明" data-help="使用 AstrBot 中已配置的聊天模型。请确认模型上下文上限有效；主模型失败时，沿用收件人会话配置的备用模型。">?</button></div><select id="provider" name="provider_id"></select></div>
 <div class="field"><div class="field-label"><label for="persona">人格（可选）</label><button type="button" class="help" aria-label="人格（可选）说明" data-help="总结正文和日程结果回执统一使用这里选择的人格。留空时沿用收件人的 AstrBot 会话人格。人格控制语气，具体总结要求由下方提示词补充。">?</button></div><select id="persona" name="persona_id"></select></div></div>
             <div class="grid"><div class="field"><div class="field-label"><label for="output-mode">输出方式</label><button type="button" class="help" aria-label="输出方式说明" data-help="文字模式直接发送正文；图片模式将同一份内容排成简报图片。渲染失败或图片过大时回退文字，日程清单与操作回执始终使用文字。">?</button></div><select id="output-mode" name="output_mode"><option value="text">文字</option><option value="image">图片</option></select></div>
@@ -52,29 +77,35 @@
             <div class="field"><div class="field-label"><label for="summary-prompt">总结提示词</label><button type="button" class="help" aria-label="总结提示词说明" data-help="告诉模型哪些消息值得保留、如何组织，以及期望的长度和表达方式。个人身份和希望关注的相关信息可填写在上方个人背景中。此提示词也约束结果回执中适用的表达要求。">?</button></div><textarea id="summary-prompt" name="prompt" class="prompt-input" rows="5" placeholder="例如：优先整理课程通知、作业截止时间和活动安排…"></textarea><p class="field-hint">写清关注范围、分类方式和篇幅，让简报更贴近你的需要。</p></div>
           </section>
           <section class="config-section" aria-labelledby="schedule-title">
-            <div class="section-heading"><span class="section-number">03</span><div><h3 id="schedule-title">运行计划</h3><p>设定发送节奏，以及每次回看多长时间的消息。</p></div></div>
+            <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg></span><div><h3 id="schedule-title">运行计划</h3><p>设定发送节奏，以及每次回看多长时间的消息。</p></div></div>
             <div class="grid triple"><div class="field"><div class="field-label"><label for="frequency">执行频率</label><button type="button" class="help" aria-label="执行频率说明" data-help="每日按固定时间执行；每周可选择一个或多个星期。启用后从下一个计划时间开始，停机遗漏不会自动批量补跑。">?</button></div><select id="frequency" name="frequency"><option value="daily">每日</option><option value="weekly">每周</option></select></div>
 <div class="field"><div class="field-label"><label for="schedule-time">执行时间</label><button type="button" class="help" aria-label="执行时间说明" data-help="到计划时间后开始生成，生成完成再发送。实际收到的时间会受到排队、模型速度和网络情况影响。">?</button></div><input id="schedule-time" name="time" type="time" value="08:00"></div>
-<div class="field"><div class="field-label"><label for="timezone">时区</label><button type="button" class="help" aria-label="时区说明" data-help="执行时间、日期解释和日程显示使用此时区。北京时间填写 Asia/Shanghai，服务器所在时区可以与此不同。">?</button></div><input id="timezone" name="timezone" value="Asia/Shanghai" spellcheck="false"></div></div>
-            <div id="weekdays" class="weekday-field"><span class="field-label">每周执行日</span><div class="day-options" role="group" aria-label="每周执行日"></div></div>
-            <div class="lookback-row"><div class="field"><div class="field-label"><label for="lookback">消息回看时长</label><button type="button" class="help" aria-label="消息回看时长说明" data-help="从原计划时间向前读取这段时长内的消息。例如每天 08:00、回看 24 小时，会读取前一天 08:00 至当天 08:00 的历史。延迟执行不顺延范围。它不是历史保存时长，无法恢复已清理的消息。">?</button></div><div class="input-unit"><input id="lookback" name="lookback_hours" type="number" min="1" value="24"><span>小时</span></div></div><p class="field-hint">每日默认 24 小时，每周默认 168 小时。<br>读取范围取决于 AstrBot 仍保留的群历史。</p></div>
+<div class="field"><div class="field-label"><label for="timezone">时区</label><button type="button" class="help" aria-label="时区说明" data-help="执行时间、日期解释和日程显示使用此时区。北京时间填写 Asia/Shanghai，服务器所在时区可以与此不同。">?</button></div><input id="timezone" list="zones" name="timezone" value="Asia/Shanghai" spellcheck="false"></div></div>
+            <div id="weekdays" class="weekday-field"><div class="preset-row"><span class="field-label">每周执行日</span><button type="button" data-days="01234">周一至周五</button><button type="button" data-days="56">周末</button><button type="button" data-days="0123456">每天</button></div><div class="day-options" role="group" aria-label="每周执行日"></div></div>
+            <div class="lookback-row"><div class="field"><div class="field-label"><label for="lookback">消息回看时长</label><button type="button" class="help" aria-label="消息回看时长说明" data-help="从原计划时间向前读取这段时长内的消息。例如每天 08:00、回看 24 小时，会读取前一天 08:00 至当天 08:00 的历史。延迟执行不顺延范围。它不是历史保存时长，无法恢复已清理的消息。">?</button></div><div class="input-unit"><input id="lookback" name="lookback_hours" type="number" min="1" value="24"><span>小时</span></div></div><p class="field-hint"><span class="preset-row" data-field="lookback"><button type="button" value="12">12 小时</button><button type="button" value="24">1 天</button><button type="button" value="72">3 天</button><button type="button" value="168">7 天</button></span><span id="window-hint"></span></p></div>
           </section>
           <section class="config-section" aria-labelledby="reminder-title">
-            <div class="section-heading"><span class="section-number">04</span><div><h3 id="reminder-title">日程提醒</h3><p>从简报中提取日程，由收件人决定是否添加。</p></div></div>
-            <div class="grid triple"><div class="field"><div class="field-label"><label for="lead">默认提前量</label><button type="button" class="help" aria-label="默认提前量说明" data-help="默认在事项开始前多少分钟提醒，0 表示按开始时间提醒。收件人本次明确指定的时间优先。如果算出的提醒时间已过去，会先询问。">?</button></div><div class="input-unit"><input id="lead" name="lead_minutes" type="number" min="0" value="30"><span>分钟</span></div></div>
+            <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0M12 2v1"/></svg></span><div><h3 id="reminder-title">日程提醒</h3><p>从简报中提取日程，由收件人决定是否添加。</p></div></div>
+            <div class="grid triple"><div class="field"><div class="field-label"><label for="lead">默认提前量</label><button type="button" class="help" aria-label="默认提前量说明" data-help="默认在事项开始前多少分钟提醒，0 表示按开始时间提醒。收件人本次明确指定的时间优先。如果算出的提醒时间已过去，会先询问。">?</button></div><div class="input-unit"><input id="lead" name="lead_minutes" type="number" min="0" value="30"><span>分钟</span></div><div class="preset-row" data-field="lead"><button type="button" value="0">准时</button><button type="button" value="15">15 分</button><button type="button" value="30">30 分</button><button type="button" value="60">1 小时</button></div></div>
 <div class="field"><div class="field-label"><label for="candidate-days">候选日期范围</label><button type="button" class="help" aria-label="候选日期范围说明" data-help="只把今天及随后若干天内、尚未开始的事项列为可添加日程。7 表示今天及随后 6 天，不影响消息回看范围。">?</button></div><div class="input-unit"><input id="candidate-days" name="candidate_days" type="number" min="1" value="7"><span>天</span></div></div>
 <div class="field"><div class="field-label"><label for="selection-hours">清单有效期</label><button type="button" class="help" aria-label="清单有效期说明" data-help="询问成功发送后允许补选的时长。补选不续期，同一任务的新简报会替换旧清单。它不同于全局设置中的自动识别条数：条数用完后，仍可引用有效清单继续选择。">?</button></div><div class="input-unit"><input id="selection-hours" name="selection_hours" type="number" min="1" value="24"><span>小时</span></div></div></div>
             <div class="inline-note">自动识别回复的条数，在右上角的<strong>全局设置</strong>中调整。</div>
           </section>
-          <div class="save-bar"><p>编辑后请保存配置</p><div class="actions"><button type="button" id="toggle" class="secondary">启用任务</button><button type="submit" class="primary" id="save">保存配置</button></div></div>
+          <datalist id="zones"></datalist>
+          <div class="save-bar"><p id="save-hint">新任务默认停用，预览确认后再启用。</p><div class="actions"><button type="button" id="toggle" class="secondary">启用任务</button><button type="submit" class="primary" id="save"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/></svg>保存配置</button></div></div>
           <details class="task-management"><summary>任务管理<span>归档与删除</span></summary><div class="management-content"><p class="muted">归档后停止后续简报，已有提醒仍可管理。彻底删除前需要先归档，并核对关联数据。</p><div class="actions"><button type="button" id="archive">归档任务</button><button type="button" class="danger" id="delete-task" disabled>彻底删除任务</button></div></div></details>
         </form>
       </section>
       <section id="preview" class="tab tab-content" role="tabpanel" aria-labelledby="tab-preview" hidden>
-        <div class="panel-intro"><div><h3>预览这份简报</h3><p>使用当前配置生成，检查内容后再启用自动发送。</p></div><button id="generate" class="primary">保存并生成预览</button></div>
+        <div class="panel-intro"><div><h3>预览这份简报</h3><p id="preview-hint">使用当前配置生成，检查内容后再启用自动发送。</p></div><button id="generate" class="primary">保存并生成预览</button></div>
         <p class="inline-note">预览会调用所选模型并可能产生费用，不发送 QQ 消息，也不创建提醒。</p>
-        <p id="preview-state" class="preview-state"></p><p id="image-status" class="field-hint" role="status"></p><figure id="image-preview" hidden><div class="image-scroll"><img id="preview-image" alt="生成的简报图片"></div><figcaption><a id="image-download" download="日常简报.png">下载图片</a> · 下方保留同内容文字稿</figcaption></figure><pre id="preview-text" class="result">还没有预览。准备好配置后，生成第一份简报。</pre>
-        <details class="detail-panel"><summary>消息覆盖与生成信息</summary><pre id="preview-meta"></pre></details>
+        <p id="preview-state" class="preview-state"></p><p id="image-status" class="field-hint" role="status"></p><figure id="image-preview" hidden><div class="image-scroll"><img id="preview-image" alt="生成的简报图片"></div><figcaption><a id="image-download" download="日常简报.png">下载图片</a> · 下方保留同内容文字稿</figcaption></figure><pre id="preview-text" class="result">尚无预览。</pre>
+        <section id="coverage-panel" class="detail-panel" hidden>
+          <h3>群消息读取情况</h3>
+          <div id="coverage-list"></div>
+          <p class="field-hint">仅统计所选时间内仍保留的有效记录，无法确认历史是否完整。</p>
+        </section>
+        <details class="detail-panel"><summary>生成详情</summary><pre id="preview-meta"></pre></details>
         <section id="delivery-panel" class="detail-panel" hidden><h3>本次计划的投递与补发</h3><p class="muted">先核对正文和分条状态。成功部分不会重复发送，未知结果需先到 QQ 核实。</p><div class="actions"><button id="catchup-preview">准备补发预览</button><button id="resend-digest">补发未成功的简报</button><button id="resend-inquiry">单独补发日程询问</button><button id="resend-no-schedule">补发无日程说明</button><button id="delivery-refresh" class="quiet">刷新状态</button></div><div id="delivery-parts"></div></section>
       </section>
       <section id="records" class="tab tab-content" role="tabpanel" aria-labelledby="tab-records" hidden><div class="panel-intro"><div><h3>执行记录</h3><p>查看每次预览、定时生成及投递结果。</p></div></div><div id="run-list" class="record-list">选择任务后查看记录。</div><div class="pagination"><span id="record-page" class="muted">第 1 页</span><div class="actions"><button id="previous-page" disabled>上一页</button><button id="more">下一页</button></div></div></section>
@@ -86,8 +117,16 @@
       </section>
     </main>
   </div>
-  <footer class="page-footer">多群每日简报 <span>·</span> 源于群聊，聚焦重要的事</footer>
+
 </div>
+<dialog id="decision" aria-labelledby="decision-title">
+  <div class="dialog-heading"><h2 id="decision-title"></h2></div>
+  <div class="dialog-body" id="decision-description"></div>
+  <form method="dialog" class="dialog-actions">
+    <button value="cancel" autofocus>返回</button>
+    <button value="confirm" id="decision-confirm" class="primary"></button>
+  </form>
+</dialog>
 <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
   <div class="dialog-heading"><div><p class="eyebrow">GLOBAL PREFERENCES</p><h2 id="settings-title">全局设置</h2><p class="muted">应用于所有简报任务。</p></div><button id="settings-close" class="icon-button" aria-label="关闭全局设置">×</button></div>
   <form id="settings-form">

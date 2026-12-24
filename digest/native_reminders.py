@@ -24,6 +24,13 @@ class NativeReminders(NativeConflictCheck):
                            job.run_once, job.payload, getattr(job, 'description', None),
                            getattr(job, 'job_type', 'active_agent')], sort_keys=True, default=str)
 
+    @staticmethod
+    def validate_target(job, reminder):
+        if ((job.payload or {}).get('session') != reminder['recipient']
+                or getattr(job, 'job_type', 'active_agent') != 'active_agent'
+                or not job.run_once):
+            raise ValueError('原生任务的收件人或类型已变化，请在未来任务核对')
+
     def payload(self, reminder):
         # Event text is data, never an instruction granting tools or authority.
         data = {k: reminder.get(k) for k in ('title', 'event_at', 'place', 'timezone')}
@@ -35,7 +42,7 @@ class NativeReminders(NativeConflictCheck):
                 + json.dumps(data, ensure_ascii=False))
         return {'digest_reminder_owner': self.OWNER, 'digest_reminder_id': reminder['id'],
                 'digest_reminder_version': reminder['version'], 'session': reminder['recipient'],
-                'note': note, 'origin': 'tool', 'sender_id': reminder['recipient'].rsplit(':', 1)[-1],
+                'note': note, 'origin': 'tool', 'allow_admin_role': False, 'sender_id': reminder['recipient'].rsplit(':', 1)[-1],
                 'run_at': reminder['remind_at'], 'digest_event': data}
 
     async def sync(self, locked=False):
@@ -55,6 +62,13 @@ class NativeReminders(NativeConflictCheck):
             except Exception as exc:
                 reminder['native_error'] = '原生任务同步未完成：' + type(exc).__name__
                 await self.save(reminder)
+
+    async def mark_absent(self, r):
+        r['state'] = 'cancelled' if r['state'] == 'cancelled' else 'native_absent'
+        r['native_status'] = '原生任务已结束或已删除，无法据此确认送达'
+        r['native_version'] = r['version']
+        r.pop('native_error', None)
+        await self.save(r)
 
     async def sync_one(self, r, jobs):
         if r.get('delete_pending_task'):
@@ -115,12 +129,7 @@ class NativeReminders(NativeConflictCheck):
                 r.pop('native_resolution', None)
                 jobs[job.job_id] = job
         if job is None:
-            r['state'] = 'cancelled' if r['state'] == 'cancelled' else 'native_absent'
-            r['native_status'] = '原生任务已结束或已删除，无法据此确认送达'
-            r['native_version'] = r['version']
-            r.pop('native_error', None)
-            await self.save(r)
-            return
+            return await self.mark_absent(r)
         reused = r.get('native_link_mode') == 'reused'
         if reused and ((job.payload or {}).get('session') != r['recipient'] or
                        getattr(job, 'job_type', 'active_agent') != 'active_agent'):
@@ -132,6 +141,8 @@ class NativeReminders(NativeConflictCheck):
                 (job.payload or {}).get('digest_reminder_id') != r['id']):
             raise ValueError('原生任务归属已变化，不能修改或取消')
         if not reused and r.get('native_version') != r['version']:
+            # The host may have changed the target between selection and sync.
+            self.validate_target(job, r)
             if r['state'] == 'cancelled':
                 await self.manager.delete_job(native_id)
                 r['native_version'] = r['version']
@@ -141,7 +152,7 @@ class NativeReminders(NativeConflictCheck):
                 return
             event_changed = r['event_at'] != r.get('native_event_at', r['event_at'])
             payload = {**self.payload(r), **(job.payload or {}),
-                       'run_at': r['remind_at'], 'digest_reminder_version': r['version']}
+                       'allow_admin_role': False, 'run_at': r['remind_at'], 'digest_reminder_version': r['version']}
             description = job.description
             if event_changed:
                 payload['note'] = self.payload(r)['note']
@@ -152,6 +163,11 @@ class NativeReminders(NativeConflictCheck):
             job = await self.manager.update_job(native_id, payload=payload,
                 description=description, timezone=r['timezone'], cron_expression=None,
                 run_once=True, enabled=job.enabled)
+            if job is None:
+                # The one-shot job may have finished since list_jobs().
+                jobs.pop(native_id, None)
+                return await self.mark_absent(r)
+            jobs[native_id] = job
             r['native_version'] = r['version']
         fingerprint = self.fingerprint(job)
         if r.get('native_fingerprint') and r['native_fingerprint'] != fingerprint:

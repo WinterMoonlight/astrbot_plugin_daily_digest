@@ -63,10 +63,12 @@ class TemplateCatalog:
             if stickers and (not manifest.get('stickerCycle') or any(n not in stickers for n in manifest['stickerCycle'])):
                 raise RenderError('模板表情轮换配置无效')
             warnings = []
-            for face in manifest.get('fonts', {}).get('faces', []):
+            fonts = manifest.get('fonts', {})
+            primary = {role['family'] for role in fonts.get('roles', {}).values()}
+            for face in fonts.get('faces', []):
                 if face['distribution'] == 'private' and not face['file'].startswith('assets/fonts/private/'):
                     raise RenderError('私有字体必须放在模板的 private 目录')
-                if not self.file(root, face['file']).is_file():
+                if not self.file(root, face['file']).is_file() and face['family'] in primary:
                     warnings.append(f"字体缺失：{face['file']}，将尝试回退字体")
             choices = []
             if manifest.get('closingCopy'):

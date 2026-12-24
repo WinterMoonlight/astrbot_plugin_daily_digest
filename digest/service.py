@@ -33,13 +33,13 @@ class Service:
         if self.renderer:
             await self.renderer.close()
 
-    async def preview(self, task_id):
+    async def preview(self, task_id, version=None):
         task = await self.store.get_task(task_id)
         config = TaskConfig.from_dict(task['config'])
         config.validate()
         # Fail promptly for invalid host configuration; no model request is made here.
         await self.generator.models.prepare(config)
-        run_id = await self.store.enqueue(task_id, utcnow(), 'preview')
+        run_id = await self.store.enqueue(task_id, utcnow(), 'preview', expected_version=version if version is not None else task['version'])
         self.wake.set()
         return run_id
 

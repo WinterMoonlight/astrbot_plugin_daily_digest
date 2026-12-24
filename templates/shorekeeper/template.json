@@ -67,6 +67,36 @@
         "weight": 700,
         "file": "assets/fonts/private/georgiab.ttf",
         "distribution": "private"
+      },
+      {
+        "family": "Noto Sans CJK SC",
+        "weight": 400,
+        "file": "assets/fonts/open/NotoSansCJKsc-Regular.otf",
+        "distribution": "bundled"
+      },
+      {
+        "family": "Noto Sans CJK SC",
+        "weight": 700,
+        "file": "assets/fonts/open/NotoSansCJKsc-Bold.otf",
+        "distribution": "bundled"
+      },
+      {
+        "family": "Noto Serif CJK SC",
+        "weight": 400,
+        "file": "assets/fonts/open/NotoSerifCJKsc-Regular.otf",
+        "distribution": "bundled"
+      },
+      {
+        "family": "Liberation Serif",
+        "weight": 400,
+        "file": "assets/fonts/open/LiberationSerif-Regular.ttf",
+        "distribution": "bundled"
+      },
+      {
+        "family": "Liberation Serif",
+        "weight": 700,
+        "file": "assets/fonts/open/LiberationSerif-Bold.ttf",
+        "distribution": "bundled"
       }
     ],
     "roles": {
@@ -85,7 +115,9 @@
       },
       "latin": {
         "family": "Georgia",
-        "fallback": []
+        "fallback": [
+          "Liberation Serif"
+        ]
       }
     }
   },

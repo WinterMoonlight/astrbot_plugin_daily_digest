@@ -175,3 +175,30 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         answer=await self.interactions.manage(r['id'],'cancel',r['version'])
         self.assertIn('未确认',answer)
         self.assertEqual(len(self.manager.jobs),1)
+
+    async def test_disappears_during_update_no_recreation(self):
+        r = await self.create()
+        self.assertIs(self.manager.jobs[r['native_job_id']].payload['allow_admin_role'], False)
+
+        async def gone(ident, **kwargs):
+            self.manager.jobs.pop(ident)
+            return None
+
+        self.manager.update_job = gone
+        await self.interactions.manage(r['id'], 'modify', r['version'], {'lead_minutes': 10})
+        latest = (await self.reminders())[0]
+        self.assertEqual(latest['state'], 'native_absent')
+        self.assertNotIn('native_error', latest)
+        await self.native.sync()
+        self.assertEqual(self.manager.calls, 1)
+
+    async def test_destination_changed_during_pending_cancel(self):
+        r = await self.create()
+        job = self.manager.jobs[r['native_job_id']]
+        job.payload['session'] = 'other:FriendMessage:999'
+        r['state'] = 'cancelled'
+        r['version'] += 1
+        await self.native.save(r)
+        await self.native.sync()
+        self.assertIn(job.job_id, self.manager.jobs)
+        self.assertIn('native_error', (await self.reminders())[0])

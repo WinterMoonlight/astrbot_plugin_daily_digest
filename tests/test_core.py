@@ -90,6 +90,13 @@ class StoreTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.store.get_run(run_id))['snapshot']['config']['personal_background'], '学习委员')
         self.assertEqual((await self.store.get_task(task['id']))['config']['personal_background'], '')
 
+    async def test_preview_rejects_changed_configuration(self):
+        task = self.task
+        await self.store.save_task(config(name='other'), task['id'], task['version'])
+        with self.assertRaises(Conflict):
+            await self.store.enqueue(task['id'], expected_version=task['version'])
+        self.assertIsNone(await self.store.claim(set()))
+
     async def test_formal_slot_idempotency_and_snapshot(self):
         task = await self.store.set_enabled(self.task['id'], 1, True)
         at = utcnow()

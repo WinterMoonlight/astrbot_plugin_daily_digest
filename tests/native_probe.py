@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 async def probe(root):
+    from astrbot.api.star import Context
     from astrbot.core.provider.provider import Provider
     from astrbot.core.provider.entities import LLMResponse, ProviderRequest
     from astrbot.core.agent.run_context import ContextWrapper
@@ -121,16 +122,39 @@ async def probe(root):
     context = SimpleNamespace(provider_manager=FakeManager(),
         get_config=lambda **_: {'agent_runner': {'config': {'model': {
             'fallback_provider_ids': ['backup'], 'request_max_retries': 2}}}})
+    context.llm_generate = Context.llm_generate.__get__(context)
     models = NativeModels(context)
     task = TaskConfig(provider_id='primary', recipient='probe:FriendMessage:42')
     prepared = await models.prepare(task)
     assert prepared['window'] == 4096
     answer, model = await models.generate(prepared, 'fixture', 'no tools')
     assert answer == 'adapter OK' and model == 'backup'
+    assert calls[-2:] == [('primary', 2), ('backup', 2)]
+    context.get_config = lambda **_: {'agent': {'config': {'model': {
+        'fallback_provider_ids': ['primary', 'backup', 'backup'], 'request_max_retries': 1}}}}
+    prepared = await models.prepare(task)
+    assert len(prepared['providers']) == 2 and prepared['retries'] == 1
     snapshot = NativeHistory(SimpleNamespace(message_history_manager=history))
     messages, coverage = await snapshot.read(['probe:GroupMessage:1'],
         utcnow()-timedelta(hours=1), utcnow()+timedelta(seconds=1))
     assert len(messages) == 1 and coverage[0]['completeness'] == 'unknown', coverage
+    mixed = 'probe:GroupMessage:3'
+    await history.insert('probe', mixed, [{'type': 'plain', 'text': 'bare'}])
+    await history.insert('probe', mixed, {'message': [None]})
+    inactive = await history.insert('probe', mixed, {'message': [{'type': 'plain', 'text': 'hidden'}]})
+    from astrbot.core.db.po import PlatformMessageHistory
+    if hasattr(PlatformMessageHistory, 'is_active'):
+        async with db.get_db() as session:
+            inactive.is_active = False
+            session.add(inactive)
+            await session.commit()
+    visible, stats = await snapshot.read([mixed], utcnow()-timedelta(hours=1), utcnow()+timedelta(seconds=1))
+    assert stats[0]['skipped'] == 1
+    if hasattr(PlatformMessageHistory, 'is_active'):
+        assert [item['text'] for item in visible] == ['bare'], (visible, stats)
+        assert stats[0]['retained_count'] == 2, stats
+    else:
+        assert [item['text'] for item in visible] == ['bare', 'hidden'], (visible, stats)
     class GroupNames:
         calls=0
         async def call_action(self, action):
@@ -195,6 +219,7 @@ async def probe(root):
     plugin_context = SimpleNamespace(register_web_api=lambda *args: registrations.append(args),cron_manager=manager,
         provider_manager=FlowManager(),get_config=context.get_config,message_history_manager=history,
         persona_manager=Personas(),platform_manager=group_platforms)
+    plugin_context.llm_generate = Context.llm_generate.__get__(plugin_context)
     plugin = module.DailyDigest(plugin_context)
     await plugin.initialize()
     native_generate=plugin.models.generate
@@ -213,14 +238,12 @@ async def probe(root):
             from digest.receipts import LABELS
             override={'opening':'主人，这次的日程明细如下：','closing':'','labels':LABELS}
         if override is not None:
-            backups=[(provider,provider.result) for provider in prepared['providers'] if not isinstance(provider.result,Exception)]
-            for provider,_ in backups:
-                provider.result=json.dumps(override,ensure_ascii=False)
+            original = response[0]
+            response[0] = json.dumps(override, ensure_ascii=False)
             try:
                 return await native_generate(prepared,prompt,system)
             finally:
-                for provider,result in backups:
-                    provider.result=result
+                response[0] = original
         return await native_generate(prepared,prompt,system)
     plugin.models.generate=capture_generate
     assert plugin.initialized and registrations[0][0].endswith('/rpc')
@@ -382,7 +405,7 @@ async def probe(root):
     # The framework's import-time helper also points exclusively into root.
     from astrbot.core import db_helper
     await db_helper.engine.dispose()
-    return {'native_runner_fallback': 'pass', 'native_runner_all_failed': 'pass',
+    return {'mixed_history_snapshot': 'pass', 'native_runner_fallback': 'pass', 'native_runner_all_failed': 'pass',
             'native_runner_cancel': 'pass', 'native_cron_callback_rebuild': 'pass',
             'native_history_scope': 'pass', 'onebot_call_action_available': 'pass',
             'plugin_model_adapter': 'pass', 'plugin_history_snapshot': 'pass',

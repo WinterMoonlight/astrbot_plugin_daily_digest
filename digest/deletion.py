@@ -126,6 +126,7 @@ class TaskDeletion:
                             if (job.payload or {}).get('digest_reminder_owner') != self.native.OWNER or (
                                     job.payload or {}).get('digest_reminder_id') != reminder['id']:
                                 raise ValueError('原生提醒归属不匹配')
+                            self.native.validate_target(job, reminder)
                             await self.native.manager.delete_job(job.job_id)
                         if reminder.get('native_creating') and not reminder.get('native_job_id') and not linked:
                             raise ValueError('原生创建结果仍未知，不能确认取消')

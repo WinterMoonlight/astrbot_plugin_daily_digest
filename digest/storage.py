@@ -157,11 +157,13 @@ class Store(WorkflowStore):
             return data
         return await self.call(change)
 
-    async def enqueue(self, task_id, planned=None, kind='preview'):
+    async def enqueue(self, task_id, planned=None, kind='preview', *, expected_version=None):
         if kind not in ('preview', 'scheduled'):
             raise ValueError('未知执行类型')
         def insert(db):
             task = self.task(db.execute('SELECT * FROM tasks WHERE id=?', (task_id,)).fetchone())
+            if expected_version is not None and task['version'] != expected_version:
+                raise Conflict('任务配置已变化，请刷新并核对后再预览')
             if task['archived'] or (kind == 'scheduled' and not task['enabled']):
                 raise ValueError('任务已停用或归档')
             TaskConfig.from_dict(task['config']).validate()

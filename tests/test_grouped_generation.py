@@ -106,6 +106,13 @@ class GroupedGenerationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['summary'], '多群简报')
         self.assertEqual(result['coverage'][0]['group_name'], '课程通知群')
 
+    async def test_tied_timestamps_preserve_source_order(self):
+        group = 'bot:GroupMessage:101'
+        first = message(group, 'bot/9')
+        _, model = await self.run_digest([first, {**first, 'id': 'bot/10'}])
+        batch = model.calls[0][0]['groups'][0]['messages']
+        self.assertEqual([item['id'] for item in batch], ['bot/9', 'bot/10'])
+
     async def test_one_small_group_uses_one_independent_request(self):
         group = 'bot:GroupMessage:101'
         result, model = await self.run_digest([message(group, 'bot/1')], {group: '单群'})
