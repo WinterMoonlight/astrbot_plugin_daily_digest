@@ -6,7 +6,9 @@ import asyncio
 import json
 import os
 import socket
+import sys
 import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 
@@ -22,8 +24,6 @@ async def probe(root):
     from astrbot.core.db.sqlite import SQLiteDatabase
     from astrbot.core.platform_message_history_mgr import PlatformMessageHistoryManager
     from aiocqhttp import CQHttp
-    from loguru import logger
-    logger.disable('astrbot')  # Expected fake failures should not dump long tracebacks.
     from types import SimpleNamespace
     from digest.adapters import NativeModels, NativeHistory, NativeClock, OneBot
     from digest.domain import TaskConfig, utcnow
@@ -200,7 +200,6 @@ async def probe(root):
     assert (await sender.send_text('probe:GroupMessage:42', 'wrong target')).state == 'failed'
     # Import the real plugin entry point as a package; use only a synthetic context.
     import importlib.util
-    import sys
     source_root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location('digest_probe_plugin', source_root / 'main.py',
                                                 submodule_search_locations=[str(source_root)])
@@ -435,6 +434,9 @@ if __name__ == '__main__':
             raise AssertionError('Network connection forbidden in isolated probe')
         socket.socket.connect = deny_connect
         try:
-            print(json.dumps(asyncio.run(probe(root)), ensure_ascii=True))
+            # Keep host diagnostics separate from the machine-readable result.
+            with redirect_stdout(sys.stderr):
+                result = asyncio.run(probe(root))
+            print(json.dumps(result, ensure_ascii=True))
         finally:
             socket.socket.connect = original_connect
