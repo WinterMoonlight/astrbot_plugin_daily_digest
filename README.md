@@ -6,7 +6,7 @@
 
 **把群聊里的重要通知整理成文字或图片，再把你选中的日程加入 AstrBot「未来任务」。**
 
-[![Version](https://img.shields.io/badge/version-v0.6.0-blue)](metadata.yaml)
+[![Version](https://img.shields.io/badge/version-v0.6.1-blue)](metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-plugin-purple)](https://github.com/AstrBotDevs/AstrBot)
 [![Platform](https://img.shields.io/badge/QQ-OneBot%20v11-green)](#使用前准备)
 [![License](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
@@ -19,7 +19,7 @@
 
 插件读取 **AstrBot 已保存的群历史**，先按群整理，再汇总重要内容。简报发送到 QQ 私聊；如果有可添加的日程，会另发一条文字清单，由收件人选择是否创建提醒。
 
-> 当前版本 **v0.6.0** 适配 AstrBot 4.30，保留 4.29 配置兼容。管理页支持群搜索、计划核对和逐群读取统计，图片模板可选用开源备用字体。详见[更新日志](CHANGELOG.md)。
+> 当前版本 **v0.6.1** 适配 AstrBot 4.30，保留 4.29 配置兼容。管理页支持群搜索、计划核对和逐群读取统计，图片模板可选用开源备用字体。详见[更新日志](CHANGELOG.md)。
 
 ## 功能概览
 
@@ -78,7 +78,7 @@ python -m pip install -r requirements.txt
 
 ### 从旧版本升级
 
-当前 **v0.6.0 沿用数据库版本 5**。从 v0.4.x 升级时会新增图片投递类型和收尾短句记录；从 v0.5.0 升级无需再次升级数据库。旧任务默认文字输出，已有提示词、日程关联及文字回执保留；更新不会自动替换你填写的总结提示词。
+当前 **v0.6.1 沿用数据库版本 5**。从 v0.4.x 升级时会新增图片投递类型和收尾短句记录；从 v0.5.0 升级无需再次升级数据库。旧任务默认文字输出，已有提示词、日程关联及文字回执保留；更新不会自动替换你填写的总结提示词。
 
 v0.5.1 的图片模板使用 **规范版本 2**，内置守岸人模板版本为 **2.0.0**。旧的 HTML 模板不能直接交给 Typst，需要按[模板规范](docs/template-spec.md)转换。版本号分别描述插件、数据库和模板，请勿混用。
 
@@ -412,6 +412,7 @@ Typst 渲染测试包含在上述 Python 回归中，覆盖长短内容、最小
 
 | 版本 | 主要变化 |
 | --- | --- |
+| **v0.6.1** | 移除隔离测试中的第三方日志导入，分离诊断信息和测试结果 |
 | **v0.6.0** | 适配 AstrBot 4.30，改进群历史、模型调用、原生提醒、管理页和备用字体 |
 | **v0.5.3** | 无候选日程人格说明、独立回执与补发；修复 Windows 渲染编码和素材工具 |
 | v0.5.2 | 新增插件图标、更新日志与展示信息；业务行为和配置保持不变 |
